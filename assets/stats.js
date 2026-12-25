@@ -8,8 +8,8 @@
   var count = function () {
     if (navigator.webdriver || location.hostname !== 'physic4kurd.github.io') return Promise.resolve();
     var day = new Date().toISOString().slice(0, 10), first = 0, today = 0, m = location.pathname.match(/\/p\/(\d+)\.html/);
-    try { var k = localStorage.p4seen; first = k ? 0 : 1; today = k === day ? 0 : 1; localStorage.p4seen = day; } catch (e) {}
-    return fetch(API + '/hit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ p: m ? +m[1] : 0, first: first, today: today }), keepalive: true }).catch(function () {});
+    try { var k = localStorage.p4been; first = k ? 0 : 1; today = k === day ? 0 : 1; } catch (e) {}
+    return fetch(API + '/hit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ p: m ? +m[1] : 0, first: first, today: today }), keepalive: true }).then(function (r) { if (r.ok) try { localStorage.p4been = day; } catch (e) {} }).catch(function () {});
   };
   var page = $('p4stats');
   count().then(function () { return fetch(API + '/stats', page ? { cache: 'no-store' } : {}); }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (s) {
