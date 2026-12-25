@@ -21,6 +21,13 @@
     t.addEventListener('click', go);
     t.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   });
+  // on phones, a menu with sub-items opens on tap
+  $('#nav-header .menu-item-has-children').forEach(function (li, n) {
+    var b = document.createElement('button'), u = $('ul', li)[0];
+    b.type = 'button'; b.className = 'sub-toggle'; b.setAttribute('aria-label', 'کردنەوەی ' + li.firstChild.textContent); b.setAttribute('aria-expanded', 'false');
+    b.innerHTML = '<i class="fa fa-angle-down"></i>'; li.insertBefore(b, u);
+    b.addEventListener('click', function () { b.setAttribute('aria-expanded', String(li.classList.toggle('sub-open'))); });
+  });
   // font and text size, kept in this browser
   var aa = document.getElementById('p4aa'), mn = document.getElementById('p4menu'), st = {};
   try { st = JSON.parse(localStorage.p4read || '{}'); } catch (e) {}
