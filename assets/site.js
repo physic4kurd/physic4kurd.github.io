@@ -21,6 +21,24 @@
     t.addEventListener('click', go);
     t.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   });
+  // font and text size, kept in this browser
+  var aa = document.getElementById('p4aa'), mn = document.getElementById('p4menu'), st = {};
+  try { st = JSON.parse(localStorage.p4read || '{}'); } catch (e) {}
+  if (aa) {
+    var mark = function () { $('button', mn).forEach(function (b) { b.setAttribute('aria-pressed', String((st[b.parentNode.dataset.k] || '') === b.dataset.v)); }); };
+    var shut = function () { mn.hidden = true; aa.setAttribute('aria-expanded', 'false'); };
+    mark();
+    aa.addEventListener('click', function () { mn.hidden = !mn.hidden; aa.setAttribute('aria-expanded', String(!mn.hidden)); });
+    mn.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var k = b.parentNode.dataset.k, a = k === 'f' ? 'font' : 'size'; st[k] = b.dataset.v;
+      if (b.dataset.v) document.documentElement.dataset[a] = b.dataset.v; else delete document.documentElement.dataset[a];
+      try { localStorage.p4read = JSON.stringify(st); } catch (e2) {}
+      mark();
+    });
+    document.addEventListener('click', function (e) { if (!e.target.closest('.p4set')) shut(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
+  }
   // side columns on medium screens
   $('.sidebar-toggle').forEach(function (t) {
     t.addEventListener('click', function () {
