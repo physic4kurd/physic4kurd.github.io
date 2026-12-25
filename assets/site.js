@@ -1,0 +1,89 @@
+(function () {
+  var root = document.body.dataset.root || '';
+  var $ = function (s, e) { return Array.prototype.slice.call((e || document).querySelectorAll(s)); };
+
+  // old addresses such as /?p=2779, /?cat=28 or /?page_id=1960 open the right page
+  var q = new URLSearchParams(location.search), home = /(^|\/)(index\.html)?$/.test(location.pathname);
+  if (home && !q.has('q') && (q.has('p') || q.has('cat') || q.has('page_id') || q.has('tag') || q.has('s'))) {
+    fetch(root + 'assets/map.json').then(function (r) { return r.json(); }).then(function (m) {
+      var p = +q.get('p'), c = +q.get('cat'), g = +q.get('page_id');
+      p = m.al[p] || p; g = m.pal[g] || g;
+      if (m.p.indexOf(p) > -1) location.replace(root + 'p/' + p + '.html');
+      else if (m.cat[c]) location.replace(root + 'category/' + m.cat[c] + '.html');
+      else if (m.page.indexOf(g) > -1) location.replace(root + 'page/' + g + '.html');
+      else if (q.get('tag') || q.get('s')) location.replace(root + 'search.html?q=' + encodeURIComponent((q.get('tag') || q.get('s')).replace(/-/g, ' ')));
+    }).catch(function () {});
+  }
+
+  // menus
+  $('.nav-toggle').forEach(function (t) {
+    var go = function () { t.parentNode.classList.toggle('open'); };
+    t.addEventListener('click', go);
+    t.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+  // side columns on medium screens
+  $('.sidebar-toggle').forEach(function (t) {
+    t.addEventListener('click', function () {
+      var s = t.parentNode, one = s.classList.contains('s1') ? 's1' : 's2', other = one === 's1' ? 's2' : 's1';
+      var open = s.classList.contains('expanded');
+      document.body.classList.remove(other + '-expand'); document.body.classList.add(other + '-collapse');
+      $('.sidebar.' + other).forEach(function (o) { o.classList.remove('expanded'); });
+      document.body.classList.toggle(one + '-expand', !open); document.body.classList.toggle(one + '-collapse', open);
+      s.classList.toggle('expanded', !open);
+    });
+  });
+  $('#back-to-top').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }); }); });
+
+  // a picture that no longer loads becomes a coloured card or a short note
+  var lost = function (im) {
+    var s = document.createElement('span');
+    if (im.classList.contains('wp-post-image')) {
+      s.className = 'nopic'; s.style.setProperty('--h', im.dataset.hue || 200); s.innerHTML = '<i class="fa fa-lightbulb-o"></i>';
+    } else { s.className = 'lost-img'; s.textContent = 'وێنەکە چیتر بەردەست نییە'; }
+    im.replaceWith(s);
+  };
+  document.addEventListener('error', function (e) { if (e.target.tagName === 'IMG' && !e.target.classList.contains('site-image')) lost(e.target); }, true);
+  $('img').forEach(function (im) { if (im.complete && !im.naturalWidth && im.src && im.loading !== 'lazy') lost(im); });
+
+  // search
+  var box = document.getElementById('results');
+  if (!box) return;
+  var inp = document.querySelector('#bigsearch .search'), count = document.getElementById('count'), data = null;
+  // the same letter is typed in several ways in Kurdish; treat them as one
+  var norm = function (s) {
+    return s.toLowerCase().replace(/[هھ]\u200c/g, 'ە').replace(/[\u200b-\u200f\u0640\u064b-\u0652]/g, '').replace(/ك/g, 'ک').replace(/[يى]/g, 'ی').replace(/ھ/g, 'ه').replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; }).replace(/\s+/g, ' ').trim();
+  };
+  var el = function (t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
+  var show = function () {
+    var words = norm(inp.value).split(' ').filter(Boolean); box.textContent = '';
+    if (!words.length || !data) { count.textContent = ''; return; }
+    var hits = data.map(function (a) {
+      var s = 0;
+      for (var i = 0; i < words.length; i++) {
+        var w = words[i], n = (a.nt.indexOf(w) > -1 ? 10 : 0) + (a.ng.indexOf(w) > -1 ? 4 : 0) + (a.nx.indexOf(w) > -1 ? 1 : 0);
+        if (!n) return null; s += n;
+      }
+      return { a: a, s: s };
+    }).filter(Boolean).sort(function (x, y) { return y.s - x.s; });
+    count.textContent = hits.length ? hits.length + ' بابەت دۆزرایەوە' : 'هیچ بابەتێک نەدۆزرایەوە';
+    hits.slice(0, 60).forEach(function (h, k) {
+      if (k % 2 === 0) box.appendChild(el('div', 'post-row'));
+      var a = h.a, url = root + 'p/' + a.i + '.html', art = el('article', 'group grid-item post'), inr = el('div', 'post-inner post-hover');
+      var th = el('div', 'post-thumbnail'), ln = el('a'); ln.href = url;
+      if (a.p) { var im = el('img', 'wp-post-image'); im.src = /^http/.test(a.p) ? a.p : root + a.p; im.alt = ''; im.dataset.hue = a.h; ln.appendChild(im); }
+      else { var np = el('span', 'nopic'); np.style.setProperty('--h', a.h); np.appendChild(el('i', 'fa fa-lightbulb-o')); ln.appendChild(np); }
+      th.appendChild(ln); inr.appendChild(th);
+      var h2 = el('h2', 'post-title entry-title'), t = el('a', '', a.t); t.href = url; h2.appendChild(t); inr.appendChild(h2);
+      var pos = Math.max(0, a.nx.indexOf(words[0]) - 40), ex = el('div', 'entry excerpt');
+      ex.appendChild(el('p', '', (pos ? '...' : '') + a.x.slice(pos, pos + 160) + '...')); inr.appendChild(ex);
+      art.appendChild(inr); box.lastChild.appendChild(art);
+    });
+  };
+  document.getElementById('bigsearch').addEventListener('submit', function (e) { e.preventDefault(); show(); });
+  inp.addEventListener('input', show);
+  inp.value = q.get('q') || '';
+  count.textContent = '...';
+  fetch(root + 'assets/search.json').then(function (r) { return r.json(); }).then(function (d) {
+    d.forEach(function (a) { a.nt = norm(a.t); a.ng = norm(a.g + ' ' + a.a); a.nx = norm(a.x); }); data = d; show(); inp.focus();
+  }).catch(function () { count.textContent = 'گەڕان ئێستا بەردەست نییە'; });
+})();
