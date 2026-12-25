@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /ask/
+Disallow: /bot/
 
 Sitemap: https://physic4kurd.github.io/sitemap.xml
