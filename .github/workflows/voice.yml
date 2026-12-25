@@ -1,0 +1,43 @@
+name: Kurdish voice
+on:
+  push:
+    branches: [main]
+    paths: ["p/**", "bot/voice/**", ".github/workflows/voice.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: voice
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: bot/voice/model.onnx
+          key: vekol-92a30317e6e9a5bf7f61cca4e6f37d7ecff495677169e83e085757760c033f39
+      - name: Get the voice and the tools
+        run: |
+          test -f bot/voice/model.onnx || curl -fL --retry 3 -o bot/voice/model.onnx https://huggingface.co/RevgeAI/vekol-tts-ckb-edge/resolve/main/model.onnx
+          echo "92a30317e6e9a5bf7f61cca4e6f37d7ecff495677169e83e085757760c033f39  bot/voice/model.onnx" | sha256sum -c
+          pip install -q onnxruntime numpy scipy lxml
+          command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg)
+      - name: Record new and changed articles
+        run: python3 bot/voice/voice.py
+      - name: Save and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "Physic4Kurd voice"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio p
+          git diff --cached --quiet && exit 0
+          git commit -qm "Kurdish voice for new articles"
+          git pull -q --rebase origin main
+          git push -q
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

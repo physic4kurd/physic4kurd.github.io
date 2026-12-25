@@ -15,6 +15,27 @@
     }).catch(function () {});
   }
 
+  // read the article aloud
+  $('.p4say').forEach(function (d) {
+    var b = $('.p4play', d)[0], ic = $('i', b)[0], tx = $('span', b)[0], tm = $('.p4time', d)[0], more = $('.p4more', d)[0], bar = $('input', d)[0], rt = $('.p4rate', d)[0], R = [1, 1.25, 1.5, 0.8], k = 0, A = null, drag = false;
+    var clock = function (s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); };
+    var show = function () { var on = A && !A.paused; ic.className = 'fa fa-' + (on ? 'pause' : 'play'); tx.textContent = on ? 'وەستان' : A && A.currentTime > 0 && !A.ended ? 'بەردەوام بە' : 'گوێ بگرە'; };
+    var tick = function () { var n = A.duration || +d.dataset.n; bar.max = n; if (!drag) bar.value = A.currentTime; tm.textContent = clock(drag ? bar.value : A.currentTime) + ' / ' + clock(n); };
+    b.addEventListener('click', function () {
+      if (!A) {
+        A = new Audio(d.dataset.src); more.hidden = false; tx.textContent = '...';
+        ['play', 'pause', 'ended'].forEach(function (e) { A.addEventListener(e, show); });
+        ['timeupdate', 'loadedmetadata'].forEach(function (e) { A.addEventListener(e, tick); });
+        A.addEventListener('error', function () { tx.textContent = 'دەنگەکە بار نەبوو'; });
+        if ('mediaSession' in navigator && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: $('h1.post-title')[0].textContent, artist: 'فیزیک بۆ کورد' });
+      }
+      if (A.paused) { A.playbackRate = R[k]; var p = A.play(); if (p) p.catch(show); } else A.pause();
+    });
+    bar.addEventListener('input', function () { drag = true; tick(); });
+    bar.addEventListener('change', function () { drag = false; A.currentTime = +bar.value; tick(); });
+    rt.addEventListener('click', function () { k = (k + 1) % R.length; A.playbackRate = R[k]; rt.textContent = R[k] + '×'; });
+  });
+
   // menus
   $('.nav-toggle').forEach(function (t) {
     var go = function () { t.parentNode.classList.toggle('open'); };
