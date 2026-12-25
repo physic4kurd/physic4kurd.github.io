@@ -6,7 +6,7 @@
   var box = el('section', 'p4c'); box.id = 'p4c'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'پرسیار لە فیزیک بۆ کورد');
   box.innerHTML = '<header><b>پرسیار لە فیزیک بۆ کورد</b><button type="button" aria-label="داخستن"><i class="fa fa-times"></i></button></header>' +
     '<div class="p4c-log" aria-live="polite"></div><form><input name="q" maxlength="400" autocomplete="off" placeholder="پرسیارێکی زانستی بنووسە..." aria-label="پرسیارەکەت"><button aria-label="ناردن"><i class="fa fa-paper-plane"></i></button></form>' +
-    '<p class="p4c-note">وەڵامەکان بە زیرەکیی دەستکرد نووسراون و لەوانەیە هەڵەیان تێدا بێت. زانیاریی کەسی مەنووسە.</p>';
+    '<p class="p4c-note">وەڵامەکان بە ژیریی دەستکرد نووسراون و لەوانەیە هەڵەیان تێدا بێت. زانیاریی کەسی مەنووسە.</p>';
   document.body.appendChild(btn); document.body.appendChild(box);
   var log = box.querySelector('.p4c-log'), form = box.querySelector('form'), inp = form.q, prev = '', busy = false, idx = null;
 
@@ -105,5 +105,10 @@
     d.classList.remove('wait'); busy = false;
   };
   form.onsubmit = function (e) { e.preventDefault(); send(inp.value); };
+  var ask = document.getElementById('p4ask');          // the AI button in the search bar
+  if (ask) {
+    ask.onclick = function () { var f = ask.form.elements.q, t = f.value; open(true); if (t.trim().length > 1) { send(t); f.value = ''; } };
+    ask.hidden = false;
+  }
   window.p4find = async function (q) { return find(await load(), q).map(function (f) { return f.id + '/' + f.k + ' ' + f.t; }); };
 })();
