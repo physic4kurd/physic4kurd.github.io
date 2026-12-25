@@ -15,11 +15,57 @@ function limited(ip) {
   if (hits.size > 5000) hits.clear();
   return false;
 }
+// ---- visitor statistics: only counts per day, country and page are kept, never an IP address
+let ready;
+const setup = db => ready ||= db.batch([
+  db.prepare("CREATE TABLE IF NOT EXISTS day (d TEXT PRIMARY KEY, views INTEGER NOT NULL, people INTEGER NOT NULL)"),
+  db.prepare("CREATE TABLE IF NOT EXISTS country (c TEXT PRIMARY KEY, views INTEGER NOT NULL, people INTEGER NOT NULL)"),
+  db.prepare("CREATE TABLE IF NOT EXISTS page (p INTEGER PRIMARY KEY, views INTEGER NOT NULL)")
+]).catch(e => { ready = null; throw e; });
+const opens = new Map();
+function flood(ip) {
+  const now = Date.now(), a = (opens.get(ip) || []).filter(t => now - t < 6e4);
+  if (a.length >= 30) return true;
+  a.push(now); opens.set(ip, a);
+  if (opens.size > 5000) opens.clear();
+  return false;
+}
+async function hit(req, env) {
+  const ua = req.headers.get("User-Agent") || "";
+  if (!ua || /bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit/i.test(ua) || flood(req.headers.get("CF-Connecting-IP") || "x")) return;
+  let b;
+  try { b = await req.json(); } catch (e) { return; }
+  const id = Math.trunc(+b.p) || 0, first = b.first === 1 ? 1 : 0, today = b.today === 1 ? 1 : 0;
+  const c = /^[A-Z]{2}$/.test(req.cf?.country || "") ? req.cf.country : "XX", d = new Date().toISOString().slice(0, 10);
+  await setup(env.DB);
+  const todo = [
+    env.DB.prepare("INSERT INTO day VALUES (?1, 1, ?2) ON CONFLICT(d) DO UPDATE SET views = views + 1, people = people + ?2").bind(d, today),
+    env.DB.prepare("INSERT INTO country VALUES (?1, 1, ?2) ON CONFLICT(c) DO UPDATE SET views = views + 1, people = people + ?2").bind(c, first)
+  ];
+  if (id > 0 && id < 1e6) todo.push(env.DB.prepare("INSERT INTO page VALUES (?1, 1) ON CONFLICT(p) DO UPDATE SET views = views + 1").bind(id));
+  await env.DB.batch(todo);
+}
+async function stats(env) {
+  await setup(env.DB);
+  const [days, countries, pages, all] = await env.DB.batch([
+    env.DB.prepare("SELECT d, views, people FROM day ORDER BY d DESC LIMIT 30"),
+    env.DB.prepare("SELECT c, views, people FROM country ORDER BY views DESC"),
+    env.DB.prepare("SELECT p, views FROM page ORDER BY views DESC LIMIT 60"),
+    env.DB.prepare("SELECT MIN(d) since, SUM(views) views FROM day")
+  ]);
+  const cs = countries.results;
+  return { now: new Date().toISOString().slice(0, 10), since: all.results[0].since, views: all.results[0].views || 0, people: cs.reduce((n, x) => n + x.people, 0), days: days.results.reverse(), countries: cs, pages: pages.results };
+}
 export default {
   async fetch(req, env) {
     const cors = { "Access-Control-Allow-Origin": SITE, "Access-Control-Allow-Headers": "content-type", "Vary": "Origin" };
     const fail = (code, status) => new Response(JSON.stringify({ error: code }), { status, headers: { ...cors, "content-type": "application/json" } });
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+    const path = new URL(req.url).pathname;
+    try {
+      if (path === "/stats" && req.method === "GET") return new Response(JSON.stringify(await stats(env)), { headers: { ...cors, "content-type": "application/json", "cache-control": "public, max-age=60" } });
+      if (path === "/hit" && req.method === "POST" && req.headers.get("Origin") === SITE) { await hit(req, env); return new Response(null, { status: 204, headers: cors }); }
+    } catch (e) { return fail("stats", 503); }
     if (req.method !== "POST" || req.headers.get("Origin") !== SITE) return fail("forbidden", 403);
     if (limited(req.headers.get("CF-Connecting-IP") || "x")) return fail("busy", 429);
     let b;
