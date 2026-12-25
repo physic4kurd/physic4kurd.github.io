@@ -129,3 +129,5 @@ html{-webkit-text-size-adjust:100%;scroll-padding-top:120px}
 #footer{padding-bottom:env(safe-area-inset-bottom)}
 .social-links a{display:inline-block;min-width:44px;min-height:44px;line-height:44px;text-align:center}
 }
+.entry .wm img{max-height:460px!important;width:auto!important;height:auto!important}
+.wm small a{color:#767676}.credits{text-align:left;font-size:.92rem;padding-left:1.6em}.credits li{margin-bottom:.4em!important;overflow-wrap:anywhere}.credits li:target{background:#fff3a3}
