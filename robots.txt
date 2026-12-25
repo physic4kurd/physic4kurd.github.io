@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://physic4kurd.github.io/sitemap.xml

@@ -135,3 +135,9 @@ html{-webkit-text-size-adjust:100%;scroll-padding-top:120px}
 .fbimg{text-align:center}.fbimg img{max-height:560px;width:auto;border-radius:6px}
 .fbnote{border-inline-start:4px solid #e39a3b;background:#fff8ec;padding:.8em 1em;border-radius:4px;font-size:.98rem}
 .single .entry h3{font-size:1.3rem;margin:1.2em 0 .5em}
+.excerpt,.excerpt p{color:#555}.post-date,.post-byline,.tab-item-date{color:#707070}
+.page-title h1{font-size:inherit;font-weight:inherit;line-height:inherit;margin:0;color:inherit;display:inline}
+.site-image{height:auto}
+.related-posts{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.related-posts:before,.related-posts:after{display:none!important}
+.related-posts li{display:block!important;width:auto!important;float:none!important;margin:0!important;padding:0!important}
+@media only screen and (max-width:719px){.related-posts{grid-template-columns:1fr 1fr;gap:18px 14px}}
