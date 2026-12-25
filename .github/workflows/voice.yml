@@ -35,9 +35,13 @@ jobs:
         run: |
           git config user.name "Physic4Kurd voice"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # the site may have changed while we were recording: put the recordings on its newest version
+          cp -r audio /tmp/audio && cp bot/voice/model.onnx /tmp/
+          git fetch -q origin main && git reset -q --hard origin/main && git clean -fdq
+          mkdir -p audio && cp -r /tmp/audio/. audio/ && cp /tmp/model.onnx bot/voice/
+          python3 bot/voice/voice.py
           git add audio p
           git diff --cached --quiet && exit 0
           git commit -qm "Kurdish voice for new articles"
-          git pull -q --rebase origin main
           git push -q
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

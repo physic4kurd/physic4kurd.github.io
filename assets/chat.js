@@ -110,5 +110,26 @@
     ask.onclick = function () { var f = ask.form.elements.q, t = f.value; open(true); if (t.trim().length > 1) { send(t); f.value = ''; } };
     ask.hidden = false;
   }
+  // ---- a short summary of the article, on request
+  var art = location.pathname.match(/\/p\/(\d+)\.html$/), ent = document.querySelector('.single .entry-inner'), by = document.querySelector('.post-byline');
+  if (art && ent && by && ent.textContent.trim().length > 700) {
+    var sb = el('div', 'p4sum'), go = el('button', '', 'کورتەی بابەتەکە'), out = el('div', 'p4sum-t'), got = false;
+    go.type = 'button'; go.setAttribute('aria-expanded', 'false'); out.hidden = true; out.setAttribute('aria-live', 'polite'); sb.appendChild(go); sb.appendChild(out);
+    var after = document.querySelector('.p4say') || by; after.parentNode.insertBefore(sb, after.nextSibling);
+    go.onclick = async function () {
+      if (go.disabled) return;
+      if (got) { out.hidden = !out.hidden; go.setAttribute('aria-expanded', String(!out.hidden)); go.textContent = out.hidden ? 'کورتەی بابەتەکە' : 'شاردنەوەی کورتە'; return; }
+      go.disabled = true; go.textContent = 'کورتە ئامادە دەکرێت...'; out.textContent = '';
+      var err = 'ببورە، ئێستا کورتەکە ئامادە نەکرا. تکایە دواتر هەوڵ بدەوە.', lines = [];
+      try {
+        var r = await fetch(API + '/sum', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: +art[1] }) }), j = await r.json();
+        if (j.s) lines = j.s.split(/\n+/).map(function (l) { return l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').replace(/\*\*/g, '').trim(); }).filter(Boolean); else err = MSG[j.error] || err;
+      } catch (e) {}
+      go.disabled = false; out.hidden = false;
+      if (!lines.length) { out.appendChild(el('p', '', err)); go.textContent = 'کورتەی بابەتەکە'; return; }
+      got = true; var ul = el('ul'); lines.forEach(function (l) { ul.appendChild(el('li', '', l)); }); out.appendChild(ul); out.appendChild(el('small', '', 'ئەم کورتەیە بە ژیریی دەستکرد نووسراوە و لەوانەیە هەڵەی تێدا بێت.'));
+      go.textContent = 'شاردنەوەی کورتە'; go.setAttribute('aria-expanded', 'true');
+    };
+  }
   window.p4find = async function (q) { return find(await load(), q).map(function (f) { return f.id + '/' + f.k + ' ' + f.t; }); };
 })();
